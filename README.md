@@ -20,7 +20,7 @@ It's a *personal* Claude Code skill: `SKILL.md` plus one helper script — `rost
 `peer-review` supersedes the earlier single-engine `codex-review-skill`, which is retired. There's no need for a separate Codex-only skill: run this one with just the Codex engine available and you get the same single-engine review, plus an explicit note that coverage was partial.
 
 ## Prerequisites (these do NOT travel inside the file)
-**At least one engine must be available, or every run fails.** "Available" means an installed, authenticated CLI (Codex or Gemini) **or** a `FIREWORKS_API_KEY` in your environment — the roster needs no CLI, so a key-only setup is a valid single-engine configuration. With one engine, you get a usable review that says it's partial. With more, you get what the skill is actually for — different labs' models disagreeing. The `superpowers` plugin is recommended but optional.
+**At least one engine must be available, or every run fails.** "Available" means an installed, authenticated CLI (Codex or Gemini; the Gemini CLI counts only once you have told the skill to use it, as 2(b) says) **or** a `FIREWORKS_API_KEY` in your environment — the roster needs no CLI, so a key-only setup is a valid single-engine configuration. With one engine, you get a usable review that says it's partial. With more, you get what the skill is actually for — different labs' models disagreeing. The `superpowers` plugin is recommended but optional.
 
 **Shell requirements — check these first if *all* engines fail identically.** The commands run under bash (Git Bash on Windows, not PowerShell) and need GNU `timeout` (with `-k`) and `realpath`:
 
@@ -56,7 +56,7 @@ Linux and Git Bash have them. **Stock macOS has neither** — `brew install core
 
    One post-install trap: an Antigravity auto-update has been seen (2026-08-06) to delete the on-PATH launcher directory and leave the CLI at `%LOCALAPPDATA%\agy\bin\agy.exe` without re-adding it to PATH — so if `agy` vanishes from your shell after an update, look there first and put that directory back on your PATH.
 
-   **(b) Google Gemini CLI — recommended if you don't have a subscription, or want less setup.** No permission grants to configure, and its workspace-trust gate is bypassed headlessly by the `--skip-trust` flag already in the command; `--approval-mode plan` is enforced out of the box. You still need to install it and authenticate (below).
+   **(b) Google Gemini CLI — recommended if you don't have a subscription, or want less setup.** No permission grants to configure, and its workspace-trust gate is bypassed headlessly by the `--skip-trust` flag already in the command; `--approval-mode plan` is enforced out of the box. You still need to install it and authenticate (below). The skill runs it in agy's place only on your word, since it bills per token: say so for a run, or once in your CLAUDE.md (for example, "For peer reviews, use the Gemini CLI as the Gemini engine"). Without that, a setup with no `agy` reviews without a Gemini voice and says so. With `agy` installed, a standing line like that moves every review onto per-token billing, so leave it out if you have a subscription.
    ```
    npm i -g @google/gemini-cli
    ```
@@ -66,7 +66,7 @@ Linux and Git Bash have them. **Stock macOS has neither** — `brew install core
 
    Note that [Google's own auth docs](https://google-gemini.github.io/gemini-cli/docs/get-started/authentication.html) still say AI Pro/Ultra subscribers can log in, and mention neither the June change nor Antigravity. That page is stale; the error you get is accurate.
 
-   Either path is optional in practice: if no Gemini engine is available, the skill runs Codex-only and says so.
+   Either path is optional in practice: with no working `agy`, and no Gemini CLI you have told the skill to use, the review runs without a Gemini voice and says so.
 3. **Optional — a Fireworks AI API key for the open-weight roster.** Without it the skill runs exactly as before on Codex + Gemini; with it, two more labs join every review by default (a per-run "skip the roster" still excludes them). Create a key in the Fireworks dashboard (fireworks.ai), then set it as `FIREWORKS_API_KEY` in your environment (Windows: user environment variable, then restart your terminal; macOS/Linux: your shell profile). Billing is pay-as-you-go per token, and the reasoning is most of it: measured in the 2026-09-28 calibration at the shipped levels, one round across both roster models cost about $0.30–0.55 on the sealed route and $0.50–1.65 on the repo-aware one, and the edit-loop multiplies that by rounds. No CLI to install: the engine drives the REST API with `curl` + `node` — node is already required above, and curl ships with Git Bash, macOS, and Linux.
 4. **The `superpowers` plugin.** The skill delegates to `superpowers:receiving-code-review` for the "apply the findings rigorously" step. These are skill *names*, not file paths, so they survive superpowers version/folder changes — but if superpowers isn't installed they fall back to a generic principle (the skill still runs, you just lose the detailed checklist). Install it from the official Claude Code plugin marketplace:
    ```
@@ -155,7 +155,7 @@ Worth noting what the review was actually asked about: repository naming and lic
 Run it after upgrading a CLI, on a new machine, or any time a review fails in a way that doesn't name a cause. It's the fastest way to catch the failure that looks worst: missing `timeout`/`realpath` takes down *every* engine at once, which reads like the skill being broken rather than one absent dependency.
 
 ## Verify it loaded
-In a new session, ask for a review on any markdown file. If the skill loaded, it runs every engine it finds and reports which answered.
+In a new session, ask for a review on any markdown file. If the skill loaded, it runs every engine it finds (the Gemini CLI only if you have told it to, as 2(b) says) and reports which answered.
 
 Missing or unauthenticated engines degrade gracefully — you get the remaining engines' findings plus a note. If *all* fail, check the engine prerequisites — and if they fail *identically*, check the shell requirements above, since missing `timeout`/`realpath` takes down every engine at once.
 
